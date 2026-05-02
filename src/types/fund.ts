@@ -1,3 +1,17 @@
+// 基金分组类型
+export type GroupType = 'mixed' | 'stock' | 'qdii' | 'bond';
+
+// 基金分组信息
+export interface FundGroup {
+  id: string;             // 分组ID
+  name: string;           // 分组名称
+  type: GroupType;        // 分组类型
+  createdAt: number;      // 创建时间戳
+}
+
+// 主题类型
+export type Theme = 'light' | 'dark';
+
 // 基金基础信息
 export interface Fund {
   code: string;           // 基金代码 (6位)
@@ -6,6 +20,7 @@ export interface Fund {
   costPrice?: number;     // 成本价（可选，用于收益计算）
   currentNetValue?: number; // 当前净值（用户手动输入，用于某些无法从API获取的基金）
   addedAt: number;        // 添加时间戳
+  groupId?: string;       // 所属分组ID（可选）
 }
 
 // 基金实时数据
@@ -30,10 +45,21 @@ export interface FundData extends Fund, FundRealTimeData {
 // 存储结构
 export interface StorageData {
   funds: FundData[];
+  groups: FundGroup[];       // 分组列表
   settings: {
-    refreshInterval: number;  // 刷新间隔(ms)
+    refreshInterval: number;  // 刷新间隔(ms) - 范围: 10秒~5分钟
     autoRefresh: boolean;
+    theme: Theme;             // 主题设置
   };
+}
+
+// 导出数据格式
+export interface ExportData {
+  version: string;            // 导出版本号
+  exportedAt: number;         // 导出时间戳
+  funds: Fund[];              // 基金列表（不包含实时数据）
+  groups: FundGroup[];        // 分组列表
+  settings: StorageData['settings']; // 设置
 }
 
 // 基金持仓信息
