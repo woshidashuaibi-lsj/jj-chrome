@@ -5,7 +5,8 @@ import {
   saveFunds, 
   updateFundData, 
   initStorage,
-  updateMultipleFunds
+  updateMultipleFunds,
+  getSettings
 } from '../utils/storage';
 import { FundData } from '../types/fund';
 
@@ -142,8 +143,70 @@ async function handleRefreshAllFunds(): Promise<FundData[]> {
   return updatedFunds;
 }
 
-// 设置定时刷新
-chrome.alarms.create('refreshFunds', { periodInMinutes: 5 });
+// 刷新间隔范围（分钟）
+const MIN_REFRESH_MINUTES = 1; // 最少1分钟（Chrome alarms的限制）
+const DEFAULT_REFRESH_MINUTES = 1;
+
+// 更新定时刷新
+async function updateRefreshAlarm(): Promise<void> {
+  try {
+    const settings = await getSettings();
+    
+    if (settings.autoRefresh) {
+      // 转换为分钟（至少1分钟，因为Chrome alarms限制）
+      let minutes = Math.ceil(settings.refreshInterval / 60000);
+      minutes = Math.max(minutes, MIN_REFRESH_MINUTES);
+      
+      // 清除旧的alarm
+      await chrome.alarms.clear('refreshFunds');
+      
+      // 创建新的alarm
+      chrome.alarms.create('refreshFunds', { 
+        periodInMinutes: minutes,
+        delayInMinutes: minutes
+      });
+      
+      console.log(`Auto-refresh alarm set to ${minutes} minute(s)`);
+    } else {
+      // 关闭自动刷新
+      await chrome.alarms.clear('refreshFunds');
+      console.log('Auto-refresh disabled');
+    }
+  } catch (error) {
+    console.error('Failed to update refresh alarm:', error);
+  }
+}
+
+// 监听设置变化
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.fundTrackerData) {
+    const newData = changes.fundTrackerData.newValue;
+    const oldData = changes.fundTrackerData.oldValue;
+    
+    // 只有当设置改变时才更新alarm
+    if (newData?.settings && oldData?.settings) {
+      const newSettings = newData.settings;
+      const oldSettings = oldData.settings;
+      
+      if (newSettings.refreshInterval !== oldSettings.refreshInterval ||
+          newSettings.autoRefresh !== oldSettings.autoRefresh) {
+        updateRefreshAlarm();
+      }
+    }
+  }
+});
+
+// 初始化时更新alarm
+chrome.runtime.onStartup.addListener(() => {
+  updateRefreshAlarm();
+});
+
+// 安装时初始化alarm
+chrome.runtime.onInstalled.addListener(() => {
+  updateRefreshAlarm();
+});
+
+// 监听alarm
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'refreshFunds') {
     try {

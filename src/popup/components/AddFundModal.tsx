@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { FundHolding } from '../../types/fund';
+import { FundHolding, FundGroup } from '../../types/fund';
 import HoldingsEditor from './HoldingsEditor';
 
 interface AddFundModalProps {
+  groups?: FundGroup[];
   onClose: () => void;
   onAdd: (fundInfo: { 
     code: string; 
@@ -12,15 +13,17 @@ interface AddFundModalProps {
     currentNetValue?: number;
     holdings?: FundHolding[];
     useHoldingsForEstimate?: boolean;
+    groupId?: string;
   }) => void;
 }
 
-const AddFundModal: React.FC<AddFundModalProps> = ({ onClose, onAdd }) => {
+const AddFundModal: React.FC<AddFundModalProps> = ({ groups = [], onClose, onAdd }) => {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [shares, setShares] = useState('');
   const [costPrice, setCostPrice] = useState('');
   const [currentNetValue, setCurrentNetValue] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showManualValue, setShowManualValue] = useState(false);
@@ -54,7 +57,8 @@ const AddFundModal: React.FC<AddFundModalProps> = ({ onClose, onAdd }) => {
         costPrice: costPrice ? parseFloat(costPrice) : undefined,
         currentNetValue: showManualValue && currentNetValue ? parseFloat(currentNetValue) : undefined,
         holdings: showHoldings && holdings.length > 0 ? holdings : undefined,
-        useHoldingsForEstimate: showHoldings && holdings.length > 0
+        useHoldingsForEstimate: showHoldings && holdings.length > 0,
+        groupId: selectedGroupId || undefined
       });
     } finally {
       setLoading(false);
@@ -123,6 +127,25 @@ const AddFundModal: React.FC<AddFundModalProps> = ({ onClose, onAdd }) => {
             <span className="hint">用于计算收益率，可不填</span>
           </div>
 
+          {/* 分组选择 */}
+          {groups.length > 0 && (
+            <div className="form-group">
+              <label htmlFor="groupId">选择分组（可选）</label>
+              <select
+                id="groupId"
+                value={selectedGroupId}
+                onChange={e => setSelectedGroupId(e.target.value)}
+                disabled={loading}
+              >
+                <option value="">未分类</option>
+                {groups.map(group => (
+                  <option key={group.id} value={group.id}>{group.name}</option>
+                ))}
+              </select>
+              <span className="hint">将基金归类到对应分组</span>
+            </div>
+          )}
+
           <div className="form-group">
             <label>
               <input
@@ -166,7 +189,7 @@ const AddFundModal: React.FC<AddFundModalProps> = ({ onClose, onAdd }) => {
           </div>
 
           {showHoldings && (
-            <div className="form-group" style={{ border: '1px solid #ddd', padding: '12px', borderRadius: '4px' }}>
+            <div className="form-group" style={{ border: '1px solid var(--border-color)', padding: '12px', borderRadius: '4px' }}>
               <HoldingsEditor holdings={holdings} onChange={setHoldings} />
             </div>
           )}

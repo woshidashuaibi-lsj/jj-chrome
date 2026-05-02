@@ -180,13 +180,8 @@ async function fetchFromSinaFinance(code: string): Promise<FundRealTimeData> {
   try {
     // 新浪财经 API 格式: https://hq.sinajs.cn/?list=fund_code
     const url = `https://hq.sinajs.cn/?list=of_${code}`;
-    const response = await fetch(url);
+    const text = await fetchViaBackgroundWorker(url);
     
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    
-    const text = await response.text();
     console.log(`Sina Response for ${code}:`, text.substring(0, 150));
     
     // 新浪财经返回格式: var hq_str_of_code="基金代码,基金名称,净值,日涨幅";
